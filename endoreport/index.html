@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EndoReport Pro - Endoscopy report writer</title>
+<style>
+:root{--navy:#0f2a43;--teal:#0e8f93;--bg:#eef3f6;--line:#d5dee5;--ink:#1b2a36;--mut:#5d7080}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:14px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font-size:19px;margin:0;font-weight:650}
+header span{color:#9fd9db;font-size:13px}
+header .sp{flex:1}
+button,.btn{font:inherit;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;background:var(--teal);color:#fff;font-weight:600;font-size:14px}
+button.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+button.sm{padding:4px 9px;font-size:12px}
+button.warn{background:#fff;color:#b3261e;border:1px solid #e8b9b5}
+main{display:grid;grid-template-columns:minmax(340px,480px) 1fr;gap:18px;padding:18px;max-width:1500px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.panel h2{font-size:14px;margin:0 0 10px;color:var(--navy);text-transform:uppercase;letter-spacing:.05em}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
+input,select,textarea{width:100%;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fcfdfe;color:var(--ink)}
+textarea{min-height:74px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{background:#e7f4f4;color:#0a6b6e;border:1px solid #b9dfe0;border-radius:99px;padding:3px 10px;font-size:12px;cursor:pointer;font-weight:500}
+.thumbs{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+.th{display:grid;grid-template-columns:96px 1fr;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px}
+.th img{width:96px;height:72px;object-fit:cover;border-radius:6px;background:#000}
+.th .ctl{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap}
+.hint{font-size:12px;color:var(--mut);margin:6px 0 0}
+#status{font-size:12px;color:var(--mut);margin-top:6px;white-space:pre-wrap}
+/* report */
+.stage{overflow:auto}
+.page{background:#fff;width:210mm;min-height:297mm;margin:0 auto 16px;padding:14mm 15mm;box-shadow:0 2px 14px rgba(15,42,67,.18);color:#111;font-family:Georgia,'Times New Roman',serif;font-size:11pt;line-height:1.38;position:relative}
+.rh{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid var(--navy);padding-bottom:8px;margin-bottom:10px;font-family:system-ui,sans-serif}
+.rh .t1{font-size:17pt;font-weight:700;color:var(--navy)}
+.rh .t2{font-size:9pt;color:#4a5b69}
+.rh .r{text-align:right;font-size:9pt;color:#4a5b69}
+.ptitle{font-family:system-ui,sans-serif;text-align:center;font-weight:700;font-size:13pt;letter-spacing:.06em;margin:8px 0 10px;color:var(--teal)}
+table.demo{width:100%;border-collapse:collapse;font-family:system-ui,sans-serif;font-size:9.5pt;margin-bottom:8px}
+table.demo td{border:1px solid #c9d4dc;padding:4px 7px;vertical-align:top}
+table.demo td.k{background:#eef3f6;color:#3b4d5b;font-weight:600;width:19%}
+.sec{margin:8px 0}
+.sec h3{font-family:system-ui,sans-serif;font-size:9.5pt;text-transform:uppercase;letter-spacing:.06em;color:#fff;background:var(--navy);padding:3px 8px;margin:0 0 4px;border-radius:2px}
+.sec p{margin:0;white-space:pre-wrap}
+.grid{display:grid;gap:8px;margin-top:6px}
+.grid.g2{grid-template-columns:1fr 1fr}.grid.g3{grid-template-columns:1fr 1fr 1fr}
+.fig{break-inside:avoid;font-family:system-ui,sans-serif;font-size:8.5pt;text-align:center}
+.fig img{width:100%;aspect-ratio:4/3;object-fit:cover;border:1px solid #889;background:#000;display:block}
+.fig b{display:block;margin-top:2px}
+.sig{margin-top:18px;display:flex;justify-content:space-between;font-family:system-ui,sans-serif;font-size:9.5pt}
+.sig div{border-top:1px solid #333;width:46%;padding-top:3px}
+.foot{position:absolute;bottom:7mm;left:15mm;right:15mm;font-family:system-ui,sans-serif;font-size:7.5pt;color:#6b7b88;display:flex;justify-content:space-between;border-top:1px solid #d5dee5;padding-top:3px}
+@media print{
+ @page{size:A4;margin:0}
+ body{background:#fff}
+ header,.edit,.noprint{display:none!important}
+ main{display:block;padding:0;max-width:none}
+ .stage{overflow:visible}
+ .page{box-shadow:none;margin:0;page-break-after:always;width:210mm;height:297mm;overflow:hidden}
+ .page:last-child{page-break-after:auto}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>EndoReport Pro</h1><span>Endoscopy report writer · images · PDF</span><div class="sp"></div>
+  <button class="ghost" id="demo">Load demo case</button>
+  <button class="ghost" id="clear">New report</button>
+  <button id="pdf">Export PDF</button>
+</header>
+<main>
+<section class="edit">
+  <div class="panel"><h2>1. Procedure</h2>
+    <label>Procedure type</label>
+    <select id="ptype"><option value="egd">Upper GI endoscopy (EGD)</option><option value="colo">Colonoscopy</option><option value="ercp">ERCP</option></select>
+    <div class="row"><div><label>Date</label><input type="date" id="date"></div><div><label>Time / duration</label><input id="dur" placeholder="e.g. 15 min"></div></div>
+    <div class="row"><div><label>Endoscopist</label><input id="endo" placeholder="Dr. ..."></div><div><label>Assistant / nurse</label><input id="asst"></div></div>
+    <div class="row"><div><label>Sedation / anaesthesia</label><input id="sed" placeholder="e.g. Propofol by anaesthesia"></div><div><label>Scope</label><input id="scope" placeholder="e.g. Olympus GIF-H190"></div></div>
+  </div>
+  <div class="panel"><h2>2. Patient (optional)</h2>
+    <div class="row"><div><label>Name</label><input id="pname"></div><div><label>File / MRN</label><input id="mrn"></div></div>
+    <div class="row"><div><label>Age</label><input id="age"></div><div><label>Sex</label><select id="sex"><option value="">-</option><option>Male</option><option>Female</option></select></div></div>
+    <p class="hint">Everything stays in your browser. Nothing is uploaded anywhere.</p>
+  </div>
+  <div class="panel"><h2>3. Clinical</h2>
+    <label>Indication</label><textarea id="ind"></textarea>
+    <div class="chips" id="indchips"></div>
+    <label>Relevant history / medications (anticoagulants)</label><textarea id="hx"></textarea>
+    <label>Preparation / quality (e.g. Boston score)</label><input id="prep">
+  </div>
+  <div class="panel"><h2>4. Findings</h2>
+    <p class="hint">Tap a phrase to add it, then edit. Each box is one region.</p>
+    <div id="regions"></div>
+    <label>Extent reached / completeness</label><input id="extent">
+    <label>Specimens / biopsies</label><textarea id="bx" style="min-height:50px"></textarea>
+    <label>Interventions / therapy</label><textarea id="intv" style="min-height:50px"></textarea>
+    <label>Complications</label><input id="comp" value="None immediate">
+  </div>
+  <div class="panel"><h2>5. Conclusion</h2>
+    <label>Diagnosis / impression</label><textarea id="dx"></textarea>
+    <label>Recommendations / plan</label><textarea id="rec"></textarea>
+    <div class="chips" id="recchips"></div>
+    <div style="margin-top:10px"><button class="ghost" id="auto">Auto-compose impression</button></div>
+  </div>
+  <div class="panel"><h2>6. Endoscopy images</h2>
+    <input type="file" id="files" accept="image/*" multiple>
+    <div class="row"><div><label>Images per page</label><select id="perpage"><option value="4">4 (2x2)</option><option value="6" selected>6 (2x3)</option><option value="9">9 (3x3)</option></select></div><div><label>&nbsp;</label><span class="hint">Add a label and caption to each image.</span></div></div>
+    <div class="thumbs" id="thumbs"></div>
+  </div>
+  <div class="panel"><h2>7. AI polish (Claude)</h2>
+    <p class="hint">Optional. Paste your own Anthropic API key to have Claude rewrite your findings in formal guideline-style language (ESGE/ASGE). The key stays in this browser tab only and is sent only to api.anthropic.com. It never adds findings you did not enter. Without a key, use Auto-compose.</p>
+    <label>Anthropic API key</label><input type="password" id="key" placeholder="sk-ant-..." autocomplete="off">
+    <label>Model</label><input id="model" value="claude-sonnet-4-5">
+    <div style="margin-top:10px"><button id="ai">Polish with Claude</button></div>
+    <div id="status"></div>
+  </div>
+</section>
+<section class="stage" id="stage"></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TYPES={
+egd:{title:'UPPER GASTROINTESTINAL ENDOSCOPY REPORT',
+ ind:['Dyspepsia','GERD symptoms','Dysphagia','Epigastric pain','Upper GI bleeding / melena','Iron-deficiency anaemia','Weight loss','Surveillance'],
+ regions:[
+  ['Oesophagus',['Normal mucosa, no varices','LA grade A oesophagitis','LA grade B oesophagitis','LA grade C-D oesophagitis','Hiatus hernia','Barrett-type mucosa (Prague C_M_)','Linear furrows / rings (EoE pattern)','Oesophageal varices']],
+  ['Z-line / cardia',['Regular Z-line','Incompetent cardia (Hill grade III)','Hill grade II flap valve']],
+  ['Stomach',['Normal mucosa','Erythematous pangastritis','Antral erosions','Gastric ulcer, clean base','Fundic gland polyps','Portal hypertensive gastropathy','Altered anatomy (post sleeve gastrectomy)']],
+  ['Duodenum',['Normal bulb and second part','Bulbar erythema','Duodenal ulcer, clean base','Villous atrophy / scalloping']]],
+ extent:'Second part of the duodenum',
+ rec:['PPI once daily for 8 weeks','Follow up with histopathology results','H. pylori eradication if positive','Repeat endoscopy in 8 weeks to confirm healing','Lifestyle and dietary advice']},
+colo:{title:'COLONOSCOPY REPORT',
+ ind:['Rectal bleeding','Change in bowel habit','Iron-deficiency anaemia','Screening','Polyp surveillance','Abdominal pain','Diarrhoea / IBD assessment','Positive FIT'],
+ regions:[
+  ['Anal canal / rectum',['Normal','Grade II internal haemorrhoids','Grade IV haemorrhoids','Proctitis, erythema and friability']],
+  ['Sigmoid / descending colon',['Normal mucosa','Diverticulosis','Polyp (size/morphology)','Erythema and erosions']],
+  ['Transverse / hepatic flexure',['Normal mucosa','Polyp (size/morphology)','Mass']],
+  ['Caecum / ascending / terminal ileum',['Caecum identified by appendiceal orifice and ileocaecal valve','Terminal ileum intubated, normal','Terminal ileum erythema and ulcers','Diverticulum']]],
+ extent:'Caecum, terminal ileum intubated',
+ rec:['Await histopathology','Repeat colonoscopy per guideline interval','High-fibre diet','Follow up in clinic with biopsy results']},
+ercp:{title:'ERCP REPORT',
+ ind:['Choledocholithiasis','Cholangitis','Obstructive jaundice','Biliary stricture','Post-operative bile leak','Pancreatitis (gallstone)'],
+ regions:[
+  ['Papilla / cannulation',['Intact papilla (Haraldsson type 1)','Cannulation: deep, guidewire-assisted','Pre-cut sphincterotomy required','Pancreatic duct wire-guided cannulation']],
+  ['Cholangiogram',['CBD dilated with filling defect(s)','Normal calibre CBD, no filling defects','Hilar stricture','Cystic duct leak']],
+  ['Therapy',['Endoscopic sphincterotomy','Balloon sweep, stone cleared','Plastic biliary stent placed','Metal biliary stent placed','Occlusion cholangiogram clear']]],
+ extent:'Papilla reached; selective biliary cannulation achieved',
+ rec:['Monitor for post-ERCP pancreatitis (pain, amylase/lipase)','Continue antibiotics per cholangitis protocol','Check LFTs in 24-48 h','Interval cholecystectomy','Stent exchange or removal in 3 months']}
+};
+const DEMOIMG=['data:image/jpeg;base64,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', 'data:image/jpeg;base64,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', 'data:image/jpeg;base64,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'];
+let S={imgs:[],regions:{}};
+const fields=['ptype','date','dur','endo','asst','sed','scope','pname','mrn','age','sex','ind','hx','prep','extent','bx','intv','comp','dx','rec','perpage'];
+function save(){const o={};fields.forEach(f=>o[f]=$(f).value);o.regions=S.regions;try{localStorage.setItem('endoRep',JSON.stringify(o))}catch(e){}}
+function buildType(keepVals){
+ const T=TYPES[$('ptype').value];
+ $('indchips').innerHTML='';T.ind.forEach(t=>chip($('indchips'),t,()=>add('ind',t)));
+ $('recchips').innerHTML='';T.rec.forEach(t=>chip($('recchips'),t,()=>add('rec',t,'\n- ')));
+ const R=$('regions');R.innerHTML='';
+ T.regions.forEach(([name,opts],i)=>{
+  const d=document.createElement('div');
+  d.innerHTML='<label>'+esc(name)+'</label><textarea data-r="'+esc(name)+'" style="min-height:52px"></textarea>';
+  const ta=d.querySelector('textarea');ta.value=S.regions[name]||'';
+  ta.oninput=()=>{S.regions[name]=ta.value;render()};
+  const c=document.createElement('div');c.className='chips';opts.forEach(o=>chip(c,o,()=>{ta.value+=(ta.value?'. ':'')+o;S.regions[name]=ta.value;render()}));
+  d.appendChild(c);R.appendChild(d);
+ });
+ if(!keepVals){$('extent').value=T.extent}
+}
+function chip(p,t,fn){const b=document.createElement('span');b.className='chip';b.textContent=t;b.onclick=fn;p.appendChild(b)}
+function add(id,t,sep){const e=$(id);e.value+=(e.value?(sep||'; '):(sep&&sep.trim()?'- ':''))+t;render()}
+fields.forEach(f=>$(f).addEventListener('input',()=>{render()}));
+$('ptype').addEventListener('change',()=>{S.regions={};buildType();render()});
+$('files').onchange=async e=>{
+ for(const f of e.target.files){S.imgs.push({src:await shrink(f),label:'',cap:''})}
+ e.target.value='';thumbs();render();
+};
+function shrink(f){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=1400,k=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.88))};im.src=r.result};r.readAsDataURL(f)})}
+function thumbs(){
+ const T=$('thumbs');T.innerHTML='';
+ S.imgs.forEach((m,i)=>{
+  const d=document.createElement('div');d.className='th';
+  d.innerHTML='<img src="'+m.src+'"><div><input placeholder="Label (e.g. Antrum)" value="'+esc(m.label)+'"><input style="margin-top:5px" placeholder="Caption / finding" value="'+esc(m.cap)+'"><div class="ctl"></div></div>';
+  const [a,b]=d.querySelectorAll('input');a.oninput=()=>{m.label=a.value;render()};b.oninput=()=>{m.cap=b.value;render()};
+  const c=d.querySelector('.ctl');
+  [['Up',()=>mv(i,-1)],['Down',()=>mv(i,1)],['Remove',()=>{S.imgs.splice(i,1);thumbs();render()}]].forEach(([n,fn])=>{const x=document.createElement('button');x.className='ghost sm';x.textContent=n;x.onclick=fn;c.appendChild(x)});
+  T.appendChild(d);
+ });
+}
+function mv(i,d){const j=i+d;if(j<0||j>=S.imgs.length)return;[S.imgs[i],S.imgs[j]]=[S.imgs[j],S.imgs[i]];thumbs();render()}
+function foot(n,tot,name){return '<div class="foot"><span>'+esc(name?('Patient: '+name):'EndoReport Pro')+'</span><span>Page '+n+' of '+tot+'</span></div>'}
+function header(){
+ return '<div class="rh"><div><div class="t1">Endoscopy Unit</div><div class="t2">Department of Internal Medicine · Gastroenterology</div></div><div class="r">Report date: '+esc($('date').value||'-')+'</div></div>'
+}
+function sec(t,v){return v&&v.trim()?'<div class="sec"><h3>'+t+'</h3><p>'+esc(v.trim())+'</p></div>':''}
+function render(){
+ const T=TYPES[$('ptype').value];const v=id=>$(id).value;
+ const demo=[['Patient',v('pname')],['File / MRN',v('mrn')],['Age / Sex',[v('age'),v('sex')].filter(Boolean).join(' / ')],['Date',v('date')],['Endoscopist',v('endo')],['Assistant',v('asst')],['Sedation',v('sed')],['Scope',v('scope')],['Duration',v('dur')],['Preparation / quality',v('prep')]].filter(x=>x[1]);
+ let dt='';for(let i=0;i<demo.length;i+=2){const a=demo[i],b=demo[i+1];dt+='<tr><td class="k">'+a[0]+'</td><td>'+esc(a[1])+'</td>'+(b?'<td class="k">'+b[0]+'</td><td>'+esc(b[1])+'</td>':'<td></td><td></td>')+'</tr>'}
+ let fnd='';T.regions.forEach(([n])=>{const t=(S.regions[n]||'').trim();if(t)fnd+='<p><b>'+esc(n)+':</b> '+esc(t)+'</p>'});
+ const per=+v('perpage'),cols=per==9?3:2;
+ const imgPages=[];for(let i=0;i<S.imgs.length;i+=per)imgPages.push(S.imgs.slice(i,i+per));
+ const total=1+imgPages.length;
+ const nm=v('pname');
+ let h='<div class="page">'+header()+'<div class="ptitle">'+T.title+'</div><table class="demo">'+dt+'</table>'
+  +sec('Indication',v('ind'))+sec('History / medications',v('hx'))
+  +(fnd?'<div class="sec"><h3>Findings</h3>'+fnd.replace(/<p>/g,'<p style="margin:0 0 2px">')+'</div>':'')
+  +sec('Extent',v('extent'))+sec('Specimens / biopsies',v('bx'))+sec('Interventions',v('intv'))+sec('Complications',v('comp'))
+  +sec('Diagnosis / impression',v('dx'))+sec('Recommendations',v('rec'))
+  +'<div class="sig"><div>Endoscopist: '+esc(v('endo'))+'</div><div>Signature / stamp</div></div>'+foot(1,total,nm)+'</div>';
+ imgPages.forEach((pg,k)=>{
+  h+='<div class="page">'+header()+'<div class="ptitle">ENDOSCOPIC IMAGES</div><div class="grid g'+cols+'">'
+   +pg.map((m,j)=>'<div class="fig"><img src="'+m.src+'"><b>'+(k*per+j+1)+'. '+esc(m.label)+'</b>'+esc(m.cap)+'</div>').join('')+'</div>'+foot(k+2,total,nm)+'</div>';
+ });
+ $('stage').innerHTML=h;save();
+}
+$('auto').onclick=()=>{
+ const parts=[];TYPES[$('ptype').value].regions.forEach(([n])=>{const t=(S.regions[n]||'').trim();if(t)parts.push(n+': '+t)});
+ if(!parts.length){alert('Enter findings first.');return}
+ $('dx').value=parts.map(p=>p.replace(/^[^:]+: /,'')).join('. ').replace(/\.\./g,'.');
+ render();
+};
+$('demo').onclick=()=>{
+ S.regions={};$('ptype').value='egd';buildType();
+ const set=(k,x)=>$(k).value=x;
+ set('date',new Date().toISOString().slice(0,10));set('dur','12 min');set('endo','Dr. Mostafa Elgeoghop');set('asst','Endoscopy nurse');set('sed','Propofol, anaesthesia-assisted');set('scope','Olympus GIF-H190');
+ set('pname','DEMO PATIENT');set('mrn','000000');set('age','45');set('sex','Male');
+ set('ind','Epigastric pain and heartburn for 3 months.');set('hx','No anticoagulants. No known drug allergy.');set('prep','Adequate; no retained food');
+ S.regions={'Oesophagus':'Linear erosions at the lower end, LA grade A oesophagitis','Z-line / cardia':'Regular Z-line. Hill grade II flap valve','Stomach':'Erythematous antral gastritis with scattered erosions','Duodenum':'Normal bulb and second part'};
+ buildType(true);set('extent','Second part of the duodenum');set('bx','Antral and corporal biopsies (Sydney protocol) for histology and H. pylori');set('intv','None');
+ set('dx','1. LA grade A reflux oesophagitis.\n2. Erosive antral gastritis.');set('rec','- PPI once daily for 8 weeks\n- H. pylori eradication if histology positive\n- Lifestyle and dietary advice\n- Follow up with histopathology');
+ const caps=[['Oesophagus','LA grade A erosions'],['Gastro-oesophageal junction','Hill grade II'],['Antrum','Erythema and erosions']];
+ S.imgs=[1,2,3].map((n,i)=>({src:DEMOIMG[n-1],label:caps[i][0],cap:caps[i][1]}));
+ // inline demo images so canvas/PDF work offline
+ Promise.all(S.imgs.map(m=>fetch(m.src).then(r=>r.blob()).then(b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})).then(u=>m.src=u).catch(()=>{}))).then(()=>{thumbs();render()});
+ thumbs();render();
+};
+$('clear').onclick=()=>{if(!confirm('Clear everything and start a new report?'))return;try{localStorage.removeItem('endoRep')}catch(e){}location.reload()};
+$('pdf').onclick=()=>{render();window.print()};
+$('ai').onclick=async()=>{
+ const key=$('key').value.trim();const st=$('status');
+ if(!key){st.textContent='Paste your Anthropic API key first, or use Auto-compose.';return}
+ sessionStorage.setItem('k',key);
+ const T=TYPES[$('ptype').value];
+ const input={procedure:T.title,indication:$('ind').value,history:$('hx').value,preparation:$('prep').value,findings:S.regions,extent:$('extent').value,specimens:$('bx').value,interventions:$('intv').value,complications:$('comp').value,draft_impression:$('dx').value,draft_recommendations:$('rec').value};
+ const prompt='You are an expert gastroenterologist writing a formal endoscopy report per ESGE/ASGE reporting standards. Rewrite the clinician\'s entries in precise professional medical English. STRICT RULE: use only facts present in the input; never add findings, scores, measurements or drugs that were not entered. Return JSON only with keys: indication, findings (object with the same region keys), impression, recommendations. Input: '+JSON.stringify(input);
+ st.textContent='Asking Claude...';
+ try{
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:$('model').value,max_tokens:1500,messages:[{role:'user',content:prompt}]})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error&&j.error.message||r.status);
+  const t=j.content[0].text;const o=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
+  if(o.indication)$('ind').value=o.indication;
+  if(o.findings)Object.keys(o.findings).forEach(k=>{if(k in S.regions||TYPES[$('ptype').value].regions.some(x=>x[0]==k))S.regions[k]=String(o.findings[k])});
+  if(o.impression)$('dx').value=Array.isArray(o.impression)?o.impression.join('\n'):o.impression;
+  if(o.recommendations)$('rec').value=Array.isArray(o.recommendations)?o.recommendations.map(x=>'- '+x).join('\n'):o.recommendations;
+  buildType(true);render();st.textContent='Done. Review the wording before exporting.';
+ }catch(e){st.textContent='Failed: '+e.message}
+};
+// init
+$('date').value=new Date().toISOString().slice(0,10);
+try{const o=JSON.parse(localStorage.getItem('endoRep')||'null');if(o){fields.forEach(f=>{if(o[f]!=null)$(f).value=o[f]});S.regions=o.regions||{}}}catch(e){}
+$('key').value=sessionStorage.getItem('k')||'';
+buildType(true);if(!$('extent').value)$('extent').value=TYPES[$('ptype').value].extent;render();
+</script>
+</body>
+</html>
